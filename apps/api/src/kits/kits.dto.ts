@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsDateString, IsNumber, IsUUID, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsDateString, IsIn, IsNumber, IsUUID, Max, Min, ValidateNested } from 'class-validator';
 
 class KitRecipeItemDto {
   @IsUUID()
@@ -11,7 +11,7 @@ class KitRecipeItemDto {
   quantity: number;
 }
 
-export class UpdateKitRecipeDto {
+export class CreateKitRecipeRequestDto {
   @IsDateString({ strict: true })
   updatedAt: string;
 
@@ -20,4 +20,9 @@ export class UpdateKitRecipeDto {
   @ValidateNested({ each: true })
   @Type(() => KitRecipeItemDto)
   items: KitRecipeItemDto[];
+}
+
+export class ReviewKitRecipeRequestDto {
+  @IsIn(['APPROVED', 'REJECTED'])
+  decision: 'APPROVED' | 'REJECTED';
 }

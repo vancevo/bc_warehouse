@@ -1,7 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
-import { UpdateKitRecipeDto } from './kits.dto';
 
 const recipeInclude = {
   items: {
@@ -26,50 +25,6 @@ export class KitsService {
     const kit = await db.kit.findFirst({ where: { id, active: true }, include: recipeInclude });
     if (!kit) throw new NotFoundException('Không tìm thấy KIT.');
     return kit;
-  }
-
-  async updateRecipe(id: string, { updatedAt, items }: UpdateKitRecipeDto) {
-    const materialIds = items.map((item) => item.materialId);
-    if (new Set(materialIds).size !== items.length) {
-      throw new BadRequestException('Mỗi vật tư chỉ được xuất hiện một lần trong định mức.');
-    }
-
-    return this.prisma.$transaction(async (tx) => {
-      const previousVersion = new Date(updatedAt);
-      if (!Number.isFinite(previousVersion.getTime())) {
-        throw new BadRequestException('Phiên bản định mức không hợp lệ.');
-      }
-      const update = await tx.kit.updateMany({
-        where: { id, active: true, updatedAt: previousVersion },
-        data: { updatedAt: new Date(Math.max(Date.now(), previousVersion.getTime() + 1)) },
-      });
-      if (!update.count) {
-        await this.recipe(id, tx);
-        throw new ConflictException('Định mức đã được cập nhật ở phiên khác. Hãy hủy chỉnh sửa và tải lại để xem bản mới.');
-      }
-
-      const kit = await this.recipe(id, tx);
-      const currentItems = new Map(kit.items.map((item) => [item.materialId, item]));
-      const addedItems = items.filter((item) => !currentItems.has(item.materialId));
-      const activeCount = await tx.material.count({
-        where: { id: { in: addedItems.map((item) => item.materialId) }, active: true },
-      });
-      if (activeCount !== addedItems.length) {
-        throw new BadRequestException('Có vật tư thêm mới không tồn tại hoặc đã ngừng sử dụng.');
-      }
-
-      await tx.kitItem.deleteMany({ where: { kitId: id, materialId: { notIn: materialIds } } });
-      if (addedItems.length) {
-        await tx.kitItem.createMany({ data: addedItems.map((item) => ({ ...item, kitId: id })) });
-      }
-      for (const item of items) {
-        const current = currentItems.get(item.materialId);
-        if (current && !current.quantity.equals(item.quantity)) {
-          await tx.kitItem.update({ where: { id: current.id }, data: { quantity: item.quantity } });
-        }
-      }
-      return this.recipe(id, tx);
-    });
   }
 
   async capacity(hubId?: string) {

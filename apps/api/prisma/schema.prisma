@@ -35,6 +35,12 @@ enum TransactionStatus {
   VOID
 }
 
+enum KitRecipeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                 String             @id @default(uuid())
   email              String             @unique
@@ -49,6 +55,8 @@ model User {
   updatedAt          DateTime            @updatedAt
   transactions       StockTransaction[]  @relation("CreatedTransactions")
   voidedTransactions StockTransaction[]  @relation("VoidedTransactions")
+  kitRecipeRequests  KitRecipeRequest[]  @relation("RequestedKitRecipes")
+  kitRecipeReviews   KitRecipeRequest[]  @relation("ReviewedKitRecipes")
 
   @@index([status])
 }
@@ -93,6 +101,24 @@ model Kit {
   updatedAt    DateTime           @updatedAt
   items        KitItem[]
   transactions StockTransaction[]
+  recipeRequests KitRecipeRequest[]
+}
+
+model KitRecipeRequest {
+  id              String                 @id @default(uuid())
+  kitId           String
+  baseUpdatedAt   DateTime
+  changes         Json
+  status          KitRecipeRequestStatus @default(PENDING)
+  requestedById   String
+  reviewedById    String?
+  createdAt       DateTime               @default(now())
+  reviewedAt      DateTime?
+  kit             Kit                    @relation(fields: [kitId], references: [id], onDelete: Restrict)
+  requestedBy     User                   @relation("RequestedKitRecipes", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy      User?                  @relation("ReviewedKitRecipes", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([kitId, createdAt])
 }
 
 model KitItem {

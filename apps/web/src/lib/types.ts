@@ -61,6 +61,20 @@ export interface Kit {
   }>;
 }
 
+export interface KitRecipeRequest {
+  id: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  reviewedAt: string | null;
+  requestedBy: { fullName: string };
+  reviewedBy: { fullName: string } | null;
+  changes: Array<{
+    material: Kit['items'][number]['material'];
+    before: string | null;
+    after: string | null;
+  }>;
+}
+
 export interface KitCapacity {
   hub: Hub;
   kits: Array<{

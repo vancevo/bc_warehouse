@@ -71,6 +71,7 @@ th, td { padding: 12px 14px; border-bottom: 1px solid #edf0f4; vertical-align: t
 .kit-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; }.capacity-note { margin-top: 20px; padding: 13px 15px; background: var(--blue-soft); color: #203b82; border-radius: 9px; }.kit-detail { margin-top: 18px; }.kit-detail summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
 .kit-recipe-actions { flex-wrap: wrap; }.kit-recipe-note { margin-bottom: 14px; }.kit-recipe-picker { margin-bottom: 16px; }
 .kit-recipe-table table { min-width: 580px; }.kit-recipe-table td { vertical-align: middle; }.kit-recipe-table input { width: 135px; text-align: right; }
+.kit-request { border-top: 1px solid var(--border); margin-top: 12px; padding: 10px 0 2px; }.kit-request summary { cursor: pointer; padding: 4px 0; }.kit-request summary span { margin-right: 9px; }.kit-request .table-wrap { margin-top: 8px; }
 .alert { padding: 11px 13px; border-radius: 8px; margin-bottom: 14px; }.alert-error { background: #feeeee; color: var(--danger); }.alert-success { background: #e8f7ef; color: var(--success); }
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(135deg, #101b45, #2457d6); }
 .auth-panel { width: min(440px, 100%); background: white; border-radius: 18px; padding: 30px; box-shadow: 0 24px 60px rgba(0,0,0,.22); }.auth-brand { margin-bottom: 28px; }.auth-brand small { color: var(--muted); }.auth-panel h1 { margin-bottom: 8px; }.auth-panel > p { margin-bottom: 22px; }
