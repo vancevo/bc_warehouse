@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { TransactionsService } from './transactions.service';
 
 describe('TransactionsService', () => {
@@ -36,13 +37,13 @@ describe('TransactionsService', () => {
           code: 'KIT1',
           items: [{
             materialId: 'material-1',
-            quantity: 2,
+            quantity: new Prisma.Decimal(2),
             material: { code: 'VT-001', name: 'Test material', unit: 'Cái' },
           }],
         }),
       },
       stock: {
-        findMany: jest.fn().mockResolvedValue([{ materialId: 'material-1', quantity: 1 }]),
+        findMany: jest.fn().mockResolvedValue([{ materialId: 'material-1', quantity: new Prisma.Decimal(1) }]),
         updateMany: jest.fn(),
       },
       stockTransaction: { create: jest.fn() },

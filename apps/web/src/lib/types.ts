@@ -53,6 +53,7 @@ export interface Kit {
   id: string;
   code: string;
   name: string;
+  updatedAt: string;
   items: Array<{
     id: string;
     quantity: string | number;

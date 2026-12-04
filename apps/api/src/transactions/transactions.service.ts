@@ -110,13 +110,13 @@ export class TransactionsService {
       const stocks = await tx.stock.findMany({
         where: { hubId: dto.hubId, materialId: { in: kit.items.map((item) => item.materialId) } },
       });
-      const stockMap = new Map(stocks.map((stock) => [stock.materialId, Number(stock.quantity)]));
+      const stockMap = new Map(stocks.map((stock) => [stock.materialId, stock.quantity]));
       const requirements = kit.items.map((item) => ({
         ...item,
-        required: Number(item.quantity) * dto.kitQuantity,
+        required: item.quantity.mul(dto.kitQuantity),
         stock: stockMap.get(item.materialId) ?? 0,
       }));
-      const shortages = requirements.filter((item) => item.stock < item.required);
+      const shortages = requirements.filter((item) => item.required.gt(item.stock));
       if (shortages.length) {
         const details = shortages
           .slice(0, 8)
@@ -173,13 +173,13 @@ export class TransactionsService {
         where: { hubId: dto.hubId, materialId: { in: kit.items.map((item) => item.materialId) } },
       });
 
-      const stockMap = new Map(stocks.map((stock) => [stock.materialId, Number(stock.quantity)]));
+      const stockMap = new Map(stocks.map((stock) => [stock.materialId, stock.quantity]));
       const requirements = kit.items.map((item) => ({
         ...item,
-        required: Number(item.quantity) * dto.kitQuantity,
+        required: item.quantity.mul(dto.kitQuantity),
         stock: stockMap.get(item.materialId) ?? 0,
       }));
-      const shortages = requirements.filter((item) => item.stock < item.required);
+      const shortages = requirements.filter((item) => item.required.gt(item.stock));
       if (shortages.length) {
         const details = shortages.slice(0, 8).map((item) => `${item.material.code}: cần ${item.required}, tồn ${item.stock}`).join('; ');
         throw new BadRequestException(`Không đủ vật tư để chuyển ${dto.kitQuantity} ${kit.code}. Thiếu: ${details}.`);
@@ -243,7 +243,7 @@ export class TransactionsService {
     });
   }
 
-  private incrementStock(tx: Prisma.TransactionClient, hubId: string, materialId: string, quantity: number) {
+  private incrementStock(tx: Prisma.TransactionClient, hubId: string, materialId: string, quantity: number | Prisma.Decimal) {
     return tx.stock.upsert({
       where: { hubId_materialId: { hubId, materialId } },
       update: { quantity: { increment: quantity } },
@@ -251,7 +251,7 @@ export class TransactionsService {
     });
   }
 
-  private async decrementStock(tx: Prisma.TransactionClient, hubId: string, materialId: string, quantity: number) {
+  private async decrementStock(tx: Prisma.TransactionClient, hubId: string, materialId: string, quantity: number | Prisma.Decimal) {
     const result = await tx.stock.updateMany({
       where: { hubId, materialId, quantity: { gte: quantity } },
       data: { quantity: { decrement: quantity } },

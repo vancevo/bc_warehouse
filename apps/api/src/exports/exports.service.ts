@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InventoryService } from '../inventory/inventory.service';
+import { KitsService } from '../kits/kits.service';
 import { TransactionsService } from '../transactions/transactions.service';
 
 @Injectable()
@@ -7,7 +8,23 @@ export class ExportsService {
   constructor(
     private readonly inventory: InventoryService,
     private readonly transactions: TransactionsService,
+    private readonly kits: KitsService,
   ) {}
+
+  async kitRecipeCsv(id: string) {
+    const kit = await this.kits.recipe(id);
+    const spreadsheetText = (value: string) => /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value;
+    return {
+      filename: `dinh-muc-${kit.code.replace(/[^a-z0-9_-]/gi, '_')}.csv`,
+      content: this.csv(
+        ['Mã KIT', 'Tên KIT', 'Mã vật tư', 'Tên vật tư', 'ĐVT', 'Số lượng mỗi bộ'],
+        kit.items.map(({ material, quantity }) => [
+          ...[kit.code, kit.name, material.code, material.name, material.unit].map(spreadsheetText),
+          quantity.toString(),
+        ]),
+      ),
+    };
+  }
 
   async inventoryCsv(hubId?: string) {
     const rows = await this.inventory.list(hubId);

@@ -8,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { KitOutPage } from './pages/KitOutPage';
+import { KitRecipePage } from './pages/KitRecipePage';
 import { KitStatusPage } from './pages/KitStatusPage';
 import { KitTransferPage } from './pages/KitTransferPage';
 import { LoginPage } from './pages/LoginPage';
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="outbound" element={<TransactionPage kind="out" />} />
         <Route path="kit-out" element={<KitOutPage />} />
         <Route path="kit-status" element={<KitStatusPage />} />
+        <Route path="kit-recipe" element={<KitRecipePage />} />
         <Route path="kit-plans" element={<Navigate to="/kit-status" replace />} />
         <Route path="kit-transfer" element={<KitTransferPage />} />
         <Route path="transfer" element={<TransactionPage kind="transfer" />} />

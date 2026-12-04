@@ -31,6 +31,7 @@ export function Layout() {
             <div>
               <NavLink to="/kit-out">Xuất KIT</NavLink>
               <NavLink to="/kit-status">Tình trạng KIT</NavLink>
+              <NavLink to="/kit-recipe">Định mức KIT</NavLink>
             </div>
           </details>
           <details className="nav-tree" open>

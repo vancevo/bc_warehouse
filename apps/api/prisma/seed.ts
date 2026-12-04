@@ -158,20 +158,17 @@ async function main() {
   const materialRows = await prisma.material.findMany({ select: { id: true, code: true } });
   const materialByCode = new Map(materialRows.map((material) => [material.code, material.id]));
   for (const definition of kitDefinitions) {
-    const kit = await prisma.kit.upsert({
-      where: { code: definition.code },
-      update: { name: definition.name, active: true },
-      create: { code: definition.code, name: definition.name },
-    });
-    for (const [materialCode, quantity] of Object.entries(definition.items)) {
+    const items = Object.entries(definition.items).map(([materialCode, quantity]) => {
       const materialId = materialByCode.get(materialCode);
       if (!materialId) throw new Error(`Không tìm thấy vật tư ${materialCode} cho ${definition.code}.`);
-      await prisma.kitItem.upsert({
-        where: { kitId_materialId: { kitId: kit.id, materialId } },
-        update: { quantity },
-        create: { kitId: kit.id, materialId, quantity },
-      });
-    }
+      return { materialId, quantity };
+    });
+    // Runtime edits to the recipe must survive API restarts and deploys.
+    await prisma.kit.upsert({
+      where: { code: definition.code },
+      update: {},
+      create: { code: definition.code, name: definition.name, items: { create: items } },
+    });
   }
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();

@@ -1,6 +1,9 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Roles } from '../common/roles.decorator';
 import { RolesGuard } from '../common/roles.guard';
+import { UpdateKitRecipeDto } from './kits.dto';
 import { KitsService } from './kits.service';
 
 @Controller('kits')
@@ -21,5 +24,11 @@ export class KitsController {
   @Get('summary')
   summary(@Query('hubId') hubId?: string) {
     return this.kits.summary(hubId);
+  }
+
+  @Put(':id/recipe')
+  @Roles(Role.ADMIN, Role.STAFF)
+  updateRecipe(@Param('id') id: string, @Body() dto: UpdateKitRecipeDto) {
+    return this.kits.updateRecipe(id, dto);
   }
 }
