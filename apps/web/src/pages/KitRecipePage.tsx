@@ -2,9 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 import { LoadingState } from '../components/Loading';
 import { PageHeader } from '../components/PageHeader';
-import { api, ApiError, downloadCsv, saveCsv } from '../lib/api';
+import { api, ApiError, saveDownload } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { formatKitRecipeCsv } from '../lib/kitRecipeCsv';
 import { Kit, Material } from '../lib/types';
 
 interface RecipeDraft {
@@ -54,16 +53,12 @@ export function KitRecipePage() {
 
   const download = useMutation({
     mutationFn: async (selected: Kit) => {
-      const filename = `dinh-muc-${selected.code.replace(/[^a-z0-9_-]/gi, '_')}.csv`;
-      try {
-        await downloadCsv(`/exports/kits/${selected.id}/recipe.csv`, filename);
-      } catch (error) {
-        if (!(error instanceof ApiError) || error.status !== 404) throw error;
-        // The static site can deploy before the API during a rolling release.
-        const saved = (await api<Kit[]>('/kits')).find((item) => item.id === selected.id);
-        if (!saved) throw new Error('Không tìm thấy KIT để xuất định mức.');
-        saveCsv(new Blob([formatKitRecipeCsv(saved)], { type: 'text/csv;charset=utf-8' }), filename);
-      }
+      const [kits, excel] = await Promise.all([api<Kit[]>('/kits'), import('../lib/kitRecipeExcel')]);
+      const saved = kits.find((item) => item.id === selected.id);
+      if (!saved) throw new Error('Không tìm thấy KIT để xuất định mức.');
+      const workbook = excel.buildKitRecipeWorkbook(saved);
+      const bytes = await workbook.xlsx.writeBuffer();
+      saveDownload(new Blob([bytes], { type: excel.KIT_RECIPE_EXCEL_TYPE }), excel.kitRecipeExcelFilename(saved));
     },
   });
   const conflict = save.error instanceof ApiError && save.error.status === 409;
@@ -120,7 +115,7 @@ export function KitRecipePage() {
       description="Xem số lượng vật tư cần cho một bộ KIT. Định mức đã lưu được dùng chung cho tất cả hub."
       action={kit && <div className="actions kit-recipe-actions">
         <button className="button" disabled={download.isPending || save.isPending} onClick={() => download.mutate(kit)}>
-          {download.isPending ? 'Đang tải CSV…' : 'Tải CSV định mức'}
+          {download.isPending ? 'Đang tạo Excel…' : 'Tải Excel định mức'}
         </button>
         {canEdit && !draft && <button className="button button-primary" disabled={kits.isFetching || save.isPending} onClick={() => edit(kit)}>
           Chỉnh sửa
@@ -147,7 +142,7 @@ export function KitRecipePage() {
       {save.isSuccess && <div className="alert alert-success" role="status">Đã lưu định mức {kit.code}.</div>}
       <form className="card compact" onSubmit={submit}>
         {draft && <>
-          <p className="kit-recipe-note">Thay đổi có hiệu lực sau khi lưu. File CSV lấy định mức đã lưu gần nhất.</p>
+          <p className="kit-recipe-note">Thay đổi có hiệu lực sau khi lưu. File Excel lấy định mức đã lưu gần nhất.</p>
           {save.error && <div className="alert alert-error" role="alert">{save.error.message}</div>}
           <div className="filters kit-recipe-picker">
             <label className="grow">Vật tư thêm vào KIT

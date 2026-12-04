@@ -34,14 +34,14 @@ export async function downloadCsv(path: string, filename: string) {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!response.ok) throw new ApiError('Không thể tải file CSV.', response.status);
-  saveCsv(await response.blob(), filename);
+  saveDownload(await response.blob(), filename);
 }
 
-export function saveCsv(blob: Blob, filename: string) {
+export function saveDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
