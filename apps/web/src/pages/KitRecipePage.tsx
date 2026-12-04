@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormEvent, useState } from 'react';
 import { LoadingState } from '../components/Loading';
 import { PageHeader } from '../components/PageHeader';
-import { api, ApiError, downloadCsv } from '../lib/api';
+import { api, ApiError, downloadCsv, saveCsv } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { formatKitRecipeCsv } from '../lib/kitRecipeCsv';
 import { Kit, Material } from '../lib/types';
 
 interface RecipeDraft {
@@ -52,10 +53,18 @@ export function KitRecipePage() {
   });
 
   const download = useMutation({
-    mutationFn: (selected: Kit) => downloadCsv(
-      `/exports/kits/${selected.id}/recipe.csv`,
-      `dinh-muc-${selected.code.replace(/[^a-z0-9_-]/gi, '_')}.csv`,
-    ),
+    mutationFn: async (selected: Kit) => {
+      const filename = `dinh-muc-${selected.code.replace(/[^a-z0-9_-]/gi, '_')}.csv`;
+      try {
+        await downloadCsv(`/exports/kits/${selected.id}/recipe.csv`, filename);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+        // The static site can deploy before the API during a rolling release.
+        const saved = (await api<Kit[]>('/kits')).find((item) => item.id === selected.id);
+        if (!saved) throw new Error('Không tìm thấy KIT để xuất định mức.');
+        saveCsv(new Blob([formatKitRecipeCsv(saved)], { type: 'text/csv;charset=utf-8' }), filename);
+      }
+    },
   });
   const conflict = save.error instanceof ApiError && save.error.status === 409;
 

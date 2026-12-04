@@ -34,7 +34,11 @@ export async function downloadCsv(path: string, filename: string) {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!response.ok) throw new ApiError('Không thể tải file CSV.', response.status);
-  const url = URL.createObjectURL(await response.blob());
+  saveCsv(await response.blob(), filename);
+}
+
+export function saveCsv(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
